@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Knucklebones - решения по позициям</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #1a1a1a;
+            color: #e0e0e0;
+            padding: 20px;
+            overflow-x: auto;
+        }
+
+        .container {
+            max-width: 100%;
+        }
+
+        /* ---------- шапка ---------- */
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            background: #222;
+            border: 1px solid #3a3a3a;
+            border-radius: 6px;
+        }
+
+        .toolbar h1 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .toolbar button {
+            padding: 6px 12px;
+            background: #2d3a4a;
+            border: 1px solid #4a6a8a;
+            border-radius: 4px;
+            color: inherit;
+            cursor: pointer;
+            font-size: 0.85em;
+        }
+
+        .toolbar button:hover {
+            background: #35455a;
+        }
+
+        .status {
+            font-size: 0.85em;
+            color: #aaa;
+        }
+
+        .status.error {
+            color: #ed8a8a;
+        }
+
+        .hint {
+            font-size: 0.8em;
+            color: #777;
+            margin-bottom: 16px;
+        }
+
+        /* ---------- дерево ---------- */
+
+        .tree {
+            display: inline-block;
+            min-width: 100%;
+        }
+
+        .node {
+            position: relative;
+            margin: 8px 0;
+            padding-left: 20px;
+        }
+
+        .node-content {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            background: #2a2a2a;
+            border: 1px solid #3a3a3a;
+            border-radius: 4px;
+            cursor: default;
+            transition: all 0.2s;
+            user-select: none;
+        }
+
+        .node-content.has-children {
+            cursor: pointer;
+        }
+
+        .node-content.has-children:hover {
+            background: #333;
+            border-color: #4a4a4a;
+        }
+
+        .node-content.expanded {
+            background: #2d3a4a;
+            border-color: #4a6a8a;
+        }
+
+        .best-move > .node-content {
+            border-color: #48edaa;
+        }
+
+        .toggle {
+            width: 16px;
+            height: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            color: #888;
+            transition: transform 0.2s;
+        }
+
+        .node-content.expanded .toggle {
+            transform: rotate(90deg);
+        }
+
+        .node-content.has-children .toggle::before {
+            content: '▶';
+        }
+
+        .node-content:not(.has-children) .toggle {
+            width: 4px;
+            height: 4px;
+            background: #666;
+            border-radius: 50%;
+        }
+
+        .node-id {
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: 0.8em;
+            color: #4a9eff;
+        }
+
+        .node-result {
+            color: #66d9ef;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .badge {
+            font-size: 0.75em;
+            padding: 1px 7px;
+            border-radius: 10px;
+            white-space: nowrap;
+        }
+
+        .badge.roll {
+            background: #3a3a2a;
+            color: #e6d27a;
+        }
+
+        .badge.terminal {
+            background: #2a3a2a;
+            color: #8ad48a;
+        }
+
+        .badge.cycle {
+            background: #3a2a3a;
+            color: #d48ad4;
+        }
+
+        .children {
+            margin-left: 24px;
+            border-left: 1px solid #3a3a3a;
+            padding-left: 12px;
+        }
+
+        .children-group {
+            margin: 10px 0;
+        }
+
+        .group-header {
+            font-size: 0.8em;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 2px;
+        }
+
+        /* ---------- доски ---------- */
+
+        .node-boards {
+            display: flex;
+            flex-direction: column;
+            width: fit-content;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .board-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .board {
+            display: inline-block;
+            border: 1px solid #4a4a4a;
+            border-radius: 4px;
+            padding: 4px;
+            background: #222;
+        }
+
+        .board-grid {
+            display: inline-grid;
+            gap: 2px;
+            grid-template-columns: repeat(var(--cols, 3), 1fr);
+        }
+
+        .board-cell {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #2a2a2a;
+            border: 1px solid #3a3a3a;
+            border-radius: 2px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .board-cell:empty::before {
+            content: '·';
+            color: #666;
+        }
+
+        /* кость, которой пришли в эту позицию */
+        .board-cell.placed {
+            background: #5a4a1a;
+            border-color: #e6b422;
+            color: #ffe08a;
+        }
+
+        /* колонка, где сбили кости противника — самих костей уже нет */
+        .board-cell.wiped {
+            background: #4a2020;
+            border-color: #a05050;
+            border-style: dashed;
+        }
+
+        .board-cell.wiped:empty::before {
+            content: '×';
+            color: #d08080;
+        }
+
+        .board-note {
+            color: #e6b422;
+        }
+
+        .board-turn {
+            color: #4a9eff;
+            font-weight: 600;
+        }
+
+        .board-wrapper.moving .board-label {
+            color: #ccc;
+        }
+
+        .board-caption {
+            display: flex;
+            gap: 6px;
+            align-items: baseline;
+            font-size: 0.8em;
+        }
+
+        .board-label {
+            color: #888;
+        }
+
+        .board-score {
+            color: #e0e0e0;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="toolbar">
+        <h1>Knucklebones - решения по позициям</h1>
+        <button type="button" id="openFile">Открыть файл решений</button>
+        <input type="file" id="fileInput" accept=".bin" hidden>
+        <div id="status" class="status" role="status">Выберите файл *.values.bin.</div>
+    </div>
+    <div class="hint">
+        Сверху всегда доска первого игрока, снизу второго; у того, чья очередь, стоит «◀ ходит».
+        Значение позиции указано с точки зрения ходящего: +1 выигрыш, −1 проигрыш.
+        🟡 жёлтым — кость, которой пришли в эту позицию, 🔴 красным пунктиром — колонка,
+        где сбили кости противника. Зелёной рамкой отмечен лучший ход при выпавшем кубике.
+        Клик по узлу разворачивает и сворачивает ветку.
+    </div>
+    <div id="tree" class="tree"></div>
+</div>
+<script src="graph-data.js"></script>
+<script src="position-index.js"></script>
+<script src="position-values.js"></script>
+<script src="index.js"></script>
+</body>
+</html>
